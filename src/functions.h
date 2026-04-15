@@ -51,17 +51,21 @@ void read_tof_sensors();
 void read_tof_sensors_sx();
 void read_tof_sx_front();
 void read_tof_front();
-void wall_follower();
-void find_balls();
-void find_balls_random();
-void put_balls();
-int box_color();
+void grab_ball();
+void release_ball();
 
 // Dichiarazioni funzioni da funz_stanza.cpp
+void initStanza();
+void eseguiStanza();
+void raccogliPallineStanza();
+void esciStanza();
+bool stanzaStopRichiesto();
 void allinea_pedana_sx();
 void allinea_pedana_dx();
 
 // Dichiarazioni funzioni da main.cpp
+void initRobotHardware();
+void runRobotLoop();
 void int_pulse();
 
 #endif // FUNCTIONS_H

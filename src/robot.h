@@ -4,7 +4,6 @@
 #include <Arduino.h>
 #include <Servo.h>
 #include <Adafruit_VL53L0X.h>
-#include <Adafruit_AS7341.h>
 #include <sensorBoard.h>
 
 // DEFINIZIONI INDIRIZZI E PIN SENSORI TOF
@@ -34,10 +33,13 @@ extern VL53L0X_RangingMeasurementData_t measure4;
 extern VL53L0X_RangingMeasurementData_t measure5;
 
 extern BottomSensor IR_board;
-extern Adafruit_AS7341 as7341;
 
 extern Servo s1;
 extern Servo s2;
+
+// Posizioni di riferimento per pinza e braccio.
+#define PINZA_RIP       600
+#define BRACCIO_RIP     570
 
 extern int mem;
 extern unsigned long prev_inv;
