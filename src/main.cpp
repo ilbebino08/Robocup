@@ -1,5 +1,7 @@
 #include <Arduino.h>
 
+//TODO: rimettere costeggio muro
+
 //  SENSORE LASER TOF
 
 #include <Adafruit_VL53L0X.h>
