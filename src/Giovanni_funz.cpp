@@ -11,7 +11,6 @@ void setID() {
   digitalWrite(SHT_LOX3, LOW);    
   digitalWrite(SHT_LOX4, LOW);
   digitalWrite(SHT_LOX5, LOW);
-  //digitalWrite(SHT_LOX6, LOW);
   
   delay(10);
   // all unreset
@@ -19,8 +18,7 @@ void setID() {
   digitalWrite(SHT_LOX2, HIGH);
   digitalWrite(SHT_LOX3, HIGH);
   digitalWrite(SHT_LOX4, HIGH);
-  digitalWrite(SHT_LOX5, HIGH); 
-  //digitalWrite(SHT_LOX6, HIGH);
+  digitalWrite(SHT_LOX5, HIGH);
   delay(10);
 
   // activating LOX1 and resetting LOX2
@@ -29,7 +27,6 @@ void setID() {
   digitalWrite(SHT_LOX3, LOW);
   digitalWrite(SHT_LOX4, LOW);
   digitalWrite(SHT_LOX5, LOW);
-  //digitalWrite(SHT_LOX6, LOW);
   
   // initing LOX1
   if(!lox1.begin(LOX1_ADDRESS)) {
@@ -84,19 +81,6 @@ void setID() {
     while(1);
   }
   lox5.configSensor(Adafruit_VL53L0X::VL53L0X_SENSE_HIGH_SPEED);  // imposta sens. frontale modalità alta velocità 20 ms
-                                                                  //questa modalità riduce leggermente l'accuratezza lettura   
-
-    // activating LOX6
-  //digitalWrite(SHT_LOX6, HIGH);
-  //delay(10);
-
-  //initing LOX6 - sensore pallina
-  
-   /*if(!lox6.begin(LOX6_ADDRESS)) {
-    Serial.println(F("Failed to boot VL53L0X n. 6"));
-    digitalWrite(LED_G, HIGH);
-    while(1);
-  }*/
 }
 
 
@@ -200,13 +184,25 @@ void wall_follower()
   }
 
 
+  int wa = 0;
+
+#if COSTEGGIA_LATO == SINISTRA
   read_tof_sx_front();
-  
+
   if(dist_read[2] < 60) dist_read[2] = 60;        //50
   if(dist_read[2] > 90) dist_read[2] = 90;        //120
 
+  wa = map(dist_read[2], 60, 90, 20, -20);        //0.1 - 28
+#else
+  read_tof_sensors();
 
-  float wa = map(dist_read[2], 60, 90, 20, -20);        //0.1 - 28
+  if(dist_read[0] < 60) dist_read[0] = 60;
+  if(dist_read[0] > 90) dist_read[0] = 90;
+
+  // Mappatura speculare per seguire la parete destra.
+  wa = map(dist_read[0], 60, 90, -20, 20);
+#endif
+
   avanti(30, wa);
  
   
@@ -215,12 +211,20 @@ void wall_follower()
   if(dist_read[4] < 180)
   {
     do{
+#if COSTEGGIA_LATO == SINISTRA
     mot_sx.writeMicroseconds(ZERO_SX+300);     // gira destra - evita angolo parete, ma non vede pedana
     mot_dx.writeMicroseconds(ZERO_DX+200);
     mot_post.writeMicroseconds(ZERO_B-100);
     read_tof_sensors_sx();
     if(dist_read[2] > 300)  break;            // se vede un'uscita, esci da while
-    
+#else
+    mot_sx.writeMicroseconds(ZERO_SX-200);     // gira sinistra - logica speculare su costeggio dx
+    mot_dx.writeMicroseconds(ZERO_DX-300);
+    mot_post.writeMicroseconds(ZERO_B-100);
+    read_tof_sensors();
+    if(dist_read[0] > 300)  break;
+#endif
+
     read_tof_front();
     }while(dist_read[4] < 180);               // ripeti ciclo finchè minore di 180 mm
   }
@@ -961,82 +965,6 @@ void put_balls()            /* ********* CONSEGNA PALLINE ************ */
       mot_sx.writeMicroseconds(ZERO_SX);        // stop motori
       mot_dx.writeMicroseconds(ZERO_DX);
       mot_post.writeMicroseconds(ZERO_B);
-      as7341.enableLED(true);                   //accendi led spectral AS7341
-      delay(200);
-      c = box_color();                          //riconosci colore
-      as7341.enableLED(false);                  //spengi led 
     }
  }
-
-
-}
-
-
-/* FUNZIONE PER RICONOSCIMENTO COLORE PEDANA - Rosso o verde */
-
-int box_color()                               //riconosci colore
-                                              //restituisce 1 se colore verde, 2 se colore rosso, 0 nessun colore
-{
-
-  int color_mem;                                //ricorda colore
-
-
-  if (!as7341.readAllChannels(readings)){
-    Serial.println("Error reading all channels!");
-    return 0;
-  }
-
-  for(uint8_t i = 0; i < 12; i++) {
-    if(i == 4 || i == 5) continue;
-    // we skip the first set of duplicate clear/NIR readings
-    // (indices 4 and 5)
-    counts[i] = as7341.toBasicCounts(readings[i]);
-  }
-
-  Serial.print("F1 415nm : ");
-  Serial.println(counts[0]);
-  Serial.print("F2 445nm : ");
-  Serial.println(counts[1]);            // lunghezza d'onda blu
-  Serial.print("F3 480nm : ");
-  Serial.println(counts[2]);            // lunghezza d'onda verde
-  Serial.print("F4 515nm : ");
-  Serial.println(counts[3]);
-  Serial.print("F5 555nm : ");
-  // again, we skip the duplicates  
-  Serial.println(counts[6]);
-  Serial.print("F6 590nm : ");          // lunghezza d'onda rosso
-  Serial.println(counts[7]);
-  Serial.print("F7 630nm : ");
-  Serial.println(counts[8]);
-  Serial.print("F8 680nm : ");
-  Serial.println(counts[9]);
-  Serial.print("Clear    : ");
-  Serial.println(counts[10]);
-  Serial.print("NIR      : ");
-  Serial.println(counts[11]);
-
-  Serial.println();
-
-  float blu = (counts[1] + counts[2]) /2;                 //media valori blu
-  float verde = (counts[3] + counts[6]) /2;               //media valori verde
-  float rosso = (counts[7] + counts[8] + counts[9]) / 3;  //media valori rosso
-  
- 
-  if ((verde > blu+0.05) && (verde > rosso+0.075))
-  {
-    color_mem = 1;                                        //ricorda verde
-  }
-
-  else if ((rosso > blu+0.05) && (rosso > verde+0.075))
-  {
-    color_mem = 2;                                        //ricorda rosso
-  }
-
-  else
-  {
-    color_mem = 0;                                        //nessuno dei due colori
-  }
-
-  return color_mem;                                       //resituisci valore colore rilevato
-
 }

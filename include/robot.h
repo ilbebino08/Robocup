@@ -51,7 +51,7 @@
 // SENSORI
 #define SW_ANT_DX       17          // Finecorsa anteriore destro
 #define SW_ANT_SX       51          // Finecorsa anteriore sinistro
-#define SENS_INCL       39          // Sensore di inclinazione
+#define SENS_INCL       39          // Sensore di inclinazione disattivato
 #define SENS_PINZA      31
 
 // XSHUT Sensori VL53L0X

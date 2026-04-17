@@ -368,9 +368,32 @@ void follow_line_dx(int vel) {
 void segui_parete_sx(int xd) {
 int sterzo, vel;
 int dist, da, dp;
+static uint8_t corner_detect_count = 0;
 
   digitalWrite(LED_R, HIGH);
   vel = VEL_3;
+
+  // Se il frontale vede parete piena in modo stabile, trattiamo il corner come ostacolo e ruotiamo a 90°.
+  read_tof_front();
+  if (dist_read[4] < 130)
+  {
+    if (corner_detect_count < 2) corner_detect_count++;
+  }
+  else
+  {
+    corner_detect_count = 0;
+  }
+
+  if (corner_detect_count >= 2)
+  {
+    corner_detect_count = 0;
+    fermati();
+    delay(100);
+    RUOTA90_OR;
+    delay(80);
+    return;
+  }
+
   read_tof_sensors_sx();
   da = dist_read[2];
   dp = dist_read[3]+5;

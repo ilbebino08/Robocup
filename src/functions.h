@@ -60,6 +60,8 @@ int box_color();
 // Dichiarazioni funzioni da funz_stanza.cpp
 void allinea_pedana_sx();
 void allinea_pedana_dx();
+void gestisci_stanza_visione();
+void room_vision_reset();
 
 // Dichiarazioni funzioni da main.cpp
 void int_pulse();

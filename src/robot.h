@@ -4,8 +4,32 @@
 #include <Arduino.h>
 #include <Servo.h>
 #include <Adafruit_VL53L0X.h>
-#include <Adafruit_AS7341.h>
 #include <sensorBoard.h>
+
+// DEFINIZIONI PIN SISTEMA DI VISIONE
+#define PIN_VISION_TRIG 38
+#define PIN_OBJ_DETECTED 48
+#define PIN_ALIGN_L 46
+#define PIN_ALIGN_R 44
+#define PIN_TYPE_0 42
+#define PIN_TYPE_1 40
+
+// CONFIGURAZIONE LOGICA STANZA CON VISIONE
+// 1 = nuova logica stanza con visione, 0 = fallback a logica stanza precedente
+#define ABILITA_STANZA_VISIONE 1
+
+// Numero fisso palline in stanza (modificabile rapidamente da qui)
+#define STANZA_VISION_N_PALLINE_VIVE 2
+#define STANZA_VISION_N_PALLINE_MORTE 2
+
+// Livello attivo sensore conduttivita' pinza in uscita stanza
+#define STANZA_VISION_COND_ATTIVA LOW
+
+// Codifica richiesta oggetti al sistema di visione (PIN_TYPE_1:PIN_TYPE_0)
+#define VISION_TARGET_PALLA_MORTA 0 // 00
+#define VISION_TARGET_PALLA_VIVA 1  // 01
+#define VISION_TARGET_SPONDA_ROSSA 2 // 10
+#define VISION_TARGET_SPONDA_VERDE 3 // 11
 
 // DEFINIZIONI INDIRIZZI E PIN SENSORI TOF
 #define LOX1_ADDRESS 0x30
@@ -34,7 +58,6 @@ extern VL53L0X_RangingMeasurementData_t measure4;
 extern VL53L0X_RangingMeasurementData_t measure5;
 
 extern BottomSensor IR_board;
-extern Adafruit_AS7341 as7341;
 
 extern Servo s1;
 extern Servo s2;
@@ -227,12 +250,21 @@ extern boolean prev_green_dx;      //memoria per ricordare se visto verde a dest
 #define  INVERSIONE 10
 #define  OBSTACLE   11
 #define  ROOM      12  
+#define  FINE      13
 
 
 // DIREZIONE DI SVOLTA
 #define AVANTI    0
 #define DESTRA    1
 #define SINISTRA  2
+
+// LATO DI COSTEGGIO IN STANZA
+// Imposta a SINISTRA oppure DESTRA.
+#define COSTEGGIA_LATO SINISTRA
+
+// RICONOSCIMENTO FINE PERCORSO SU ROSSO + ASSENZA LINEA FRONTALE
+// 1 = abilitato, 0 = disabilitato.
+#define ABILITA_FINE_ROSSO 1
 
 // RISULTATI DELLA SCANSIONE US
 #define OK        0
@@ -286,9 +318,6 @@ extern int scan_step;
 extern int presa_ok;
 extern int n_balls;                    // n.ro di palle nel cestino
 extern int uscita_en;
-extern int tilt_count;
-
-
 // CONTROLLORE PID
 extern float error, lastError, PV;
 extern float kp, ki, kd;
